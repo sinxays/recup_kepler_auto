@@ -42,7 +42,7 @@
 
 
     // recup données
-    $request_facture = "v3.1/invoice/";
+    $request_facture = "v3.2/invoice/";
     $request_vehicule = "v3.7/vehicles/";
 
     $url = "https://app.keplervo.com/api/";
@@ -53,23 +53,58 @@
 
     $datas_find = true;
     $array_datas = array();
+    $array_datas_natacha = array();
     $nb_factures = 0;
     $nb_lignes = 0;
     $i = 0;
     $j = 1;
 
+    $array_datas[$i] = ["Date de la facture", "Immatriculation", "Kilométrage", "N° de la facture", "Prix de vente HT", "Acheteur", "Adresse du client", "Code postal du client", "Ville du client", "Pays du client", "Email du client", "Telephone du client", "Telephone du client2", "Telephone portable du client", "Vendeur", "Parc", "Destination", "Source du client"];
+    $array_datas_natacha[$i] = [
+        "Type",
+        "Etat",
+        "Prix HT",
+        "Prix de vente TTC",
+        "BDC lié",
+        "Raison Sociale",
+        "TVA intracom",
+        "Email client",
+        "Tel fixe client",
+        "Tel mobile client",
+        "Source",
+        "Prénom client",
+        "Nom client",
+        "Email client",
+        "Tel client",
+        "Tel mobile client",
+        " Source",
+        "Adresse",
+        "Adresse Bis",
+        "CP",
+        "Ville",
+        "Pays",
+        "Reference kepler",
+        "Prix de vente HT",
+        "Remise HT",
+        "Mode règlement",
+        "Reçu le",
+        "Echeance",
+        "Montant"
+    ];
+
+
     while ($datas_find == true) {
 
+        $numero_facture = ''; // VO123456 par exemple
+        $date_facture = ''; // au format AAAA-mm-dd
+
         //recupere la requete !!!!
-        $obj = GoCurl_Facture($valeur_token, $req_url, $j);
+        // $obj = GoCurl_Facture($valeur_token, $req_url, $j);
+        $obj = GoCurl_Facture($valeur_token, $req_url, $j, $num_facture, $date_facture);
         $obj_final = $obj->datas;
 
         if (!empty($obj_final)) {
             $datas_find = true;
-
-
-
-            $array_datas[$i] = ["Date de la facture", "Immatriculation", "Kilométrage", "N° de la facture", "Prix de vente HT", "Acheteur", "Adresse du client", "Code postal du client", "Ville du client", "Pays du client", "Email du client", "Telephone du client", "Telephone du client2", "Telephone portable du client", "Vendeur", "Parc", "Destination", "Source du client"];
 
             $i++;
 
@@ -77,11 +112,11 @@
             foreach ($obj_final as $keydatas => $keyvalue) {
                 //on boucle par rapport au nombre de bon de commande dans le tableau datas[]
     
-                 // enregistrer la facture dans la base > table : portail_massoutre > facturesventes si c'est une facture VOxxxxx , si c'est une FAPxxx ne pas save
-                if (strpos($keyvalue->number, "FAP") === false) {
-                    save_facture_to_portail_massoutre($keyvalue);
-                }
-
+                // enregistrer la facture dans la base > table : portail_massoutre > facturesventes si c'est une facture VOxxxxx , si c'est une FAPxxx ne pas save
+                // if (strpos($keyvalue->number, "FAP") === false) {
+                //     save_facture_to_portail_massoutre($keyvalue);
+                // }
+    
                 //get date facture
                 $date_facture_tmp = substr($keyvalue->invoiceDate, 0, 10);
                 $date_facture_tmp2 = str_replace("-", "/", $date_facture_tmp);
@@ -179,6 +214,46 @@
                     $source_client = '';
                 }
 
+                #################### GET VARIABLES FOR EXCEL NATACHA #########################
+                $type = $keyvalue->type;
+                $etat = $keyvalue->state;
+                $prix_ht = $keyvalue->sellPriceWithoutTax;
+                $prix_ttc = $keyvalue->sellPriceWithTax;
+                $bdc_lie = $keyvalue->orderForm->number;
+                $adresse_bis = isset($keyvalue->customer->addressAddressNex) ? $keyvalue->customer->addressAddressNex : "";
+
+
+                switch ($destination_sortie) {
+                    case 'VENTE MARCHAND':
+                        $raison_sociale = isset($keyvalue->customer->corporateNameContact) ? $keyvalue->customer->corporateNameContact : "";
+                        $tvaIntracom = $keyvalue->customer->tvaIntracom;
+
+                        break;
+                    case 'VENTE PARTICULIER':
+                        $prenom_client = isset($keyvalue->customer->firstname) ? $keyvalue->customer->firstname : "";
+                        $nom_client = isset($keyvalue->customer->lastname) ? $keyvalue->customer->lastname : "";
+
+                        break;
+
+                    default:
+                        # code...
+                        break;
+                }
+
+
+
+                if (isset($keyvalue->payments)) {
+                    $mode_reglement = "";
+                    $date_received_payment = "";
+                    $echeance = "";
+                    $montant = "";
+                    foreach ($keyvalue->payments as $key_item_payment => $payment_item) {
+                        $mode_reglement .= $payment_item->mode . " | ";
+                        $date_received_payment .= $payment_item->receiveDate . " | ";
+                        $echeance .= $payment_item->termdate . " | ";
+                        $montant .= $payment_item->amount . " | ";
+                    }
+                }
 
 
                 if (isset($keyvalue->items)) {
@@ -188,6 +263,7 @@
                             $reference_item = $value_item->reference;
 
                             $prixHT = $value_item->sellPriceWithoutTaxWithoutDiscount;
+                            $prix_discount = $value_item->priceDiscount;
 
                             //  recup infos du véhicule
                             $obj_result = getvehiculeInfo($reference_item, $valeur_token, $req_url_vehicule, false);
@@ -207,14 +283,6 @@
                             // get kilométrage
                             $kilometrage = $obj_vehicule->distanceTraveled;
 
-                            //get de quel parc
-                            // $parc = $obj_vehicule->fleet;
-    
-                            //si Guillaume et Humberto alors CVO SIEGE
-                            // if ($nom_vendeur == "GUILLAUME HONNERT" || $nom_vendeur == "HUMBERTO ALVES") {
-                            //     $parc = "CVO SIEGE";
-                            // }
-    
                             /** EXCEPTIONS **/
                             switch ($nom_vendeur) {
                                 case "GUILLAUME HONNERT":
@@ -255,6 +323,41 @@
                             $array_datas[$i]['destination'] = $destination_sortie;
                             $array_datas[$i]['source'] = $source_client;
 
+
+
+                            #pour fichier Natacha
+                            $array_datas_natacha[$i]['type'] = $type;
+                            $array_datas_natacha[$i]['etat'] = $etat;
+                            $array_datas_natacha[$i]['prix_ht'] = $prix_ht;
+                            $array_datas_natacha[$i]['prix_TTC'] = $sellPriceWithTax;
+                            $array_datas_natacha[$i]['bdc_correspondant'] = $bdc_lie;
+                            $array_datas_natacha[$i]['raison_sociale'] = $raison_sociale;
+                            $array_datas_natacha[$i]['tva_intracom'] = $tvaIntracom;
+                            $array_datas_natacha[$i]['email_client_pro'] = $email_client;
+                            $array_datas_natacha[$i]['tel_fixe_pro'] = $telfixe_client;
+                            $array_datas_natacha[$i]['tel_mobile_pro'] = $telmobile_client;
+                            $array_datas_natacha[$i]['source_client_pro'] = $source_client;
+                            $array_datas_natacha[$i]['prenom_client_particulier'] = $prenom_client;
+                            $array_datas_natacha[$i]['nom_client_particulier'] = $nom_client;
+                            $array_datas_natacha[$i]['email_client_particulier'] = $email_client;
+                            $array_datas_natacha[$i]['tel_fixe_particulier'] = $telfixe_client;
+                            $array_datas_natacha[$i]['tel_mobile_particulier'] = $telmobile_client;
+                            $array_datas_natacha[$i]['source_client_particulier'] = $source_client;
+                            $array_datas_natacha[$i]['addresse_client'] = $adresse_client;
+                            $array_datas_natacha[$i]['addresse_bis_client'] = $adresse_bis;
+                            $array_datas_natacha[$i]['code_postal_client'] = $cp_client;
+                            $array_datas_natacha[$i]['ville_client'] = $ville_client;
+                            $array_datas_natacha[$i]['pays_client'] = $pays_client;
+                            $array_datas_natacha[$i]['reference_kepler'] = $reference_item;
+                            $array_datas_natacha[$i]['prixHT'] = $prixHT;
+                            $array_datas_natacha[$i]['prix_remise'] = $prix_discount;
+                            $array_datas_natacha[$i]['modes_reglement'] = $mode_reglement;
+                            $array_datas_natacha[$i]['date_received_regelement'] = $date_received_payment;
+                            $array_datas_natacha[$i]['echeances_reglement'] = $echeance;
+                            $array_datas_natacha[$i]['amount'] = $montant;
+
+
+
                             $nb_lignes++;
                             $i++;
                         }
@@ -286,6 +389,11 @@
     $writer = new XLSXWriter();
     $writer->writeSheet($array_datas);
     $writer->writeToFile('VENTES_DU_JOUR.xlsx');
+
+
+    $writer = new XLSXWriter();
+    $writer->writeSheet($array_datas_natacha);
+    $writer->writeToFile('VENTES_DU_JOUR_natacha.xlsx');
 
 
 

@@ -316,7 +316,7 @@ function GoCurl_Recup_VHS_for_LAG_LLD_V4($token, $page)
 
         $obj = json_decode($result);
 
-        array_push($obj_final,$obj);
+        array_push($obj_final, $obj);
     }
 
     // die();
@@ -413,7 +413,7 @@ function getvehiculeInfo($reference, $token, $url_vehicule, $state, $is_not_avai
     // la on a un array
     //si on a l'erreur de token authentification alors on relance un token
     if (isset($obj_vehicule->code) && $obj_vehicule->code == 401) {
-        $url = "https://app.keplervo.com/api/v3.0/auth-token/";
+        $url = "https://app.keplervo.com/api/3.0/auth-token/";
         $valeur_token = goCurlToken($url);
         $obj = getvehiculeInfo($reference, $valeur_token, $url_vehicule, $state);
         $return = $obj;
@@ -485,7 +485,7 @@ function getVehicules_VOreprise_RepTVA($token, $url_vehicule, $date_filtre, $pag
 
 
 //FONCTION POUR RECUPERER LES DONNEES
-function GoCurl_Facture($token, $url, $page)
+function GoCurl_Facture($token, $url, $page, $num_facture = '', $date_facture = '')
 {
 
     $ch = curl_init();
@@ -497,34 +497,39 @@ function GoCurl_Facture($token, $url, $page)
     $header[] = 'Content-Type:text/html;charset=utf-8';
 
 
-    // sur un véhicule spécifique
-    // $dataArray = array(
-    //     "vehicleReference" => 'rcvfq',
-    //     "page" => $page
-    // );
-
-    $date_to = date('Y-m-d', strtotime('-1 day'));
-    // $date_to = "2025-09-12";
-
     // choper une facture spécifique
-    $dataArray = array(
-        "number" => 'VO116633',
-        "page" => $page
-    );
+    if (isset($num_facture) && $num_facture != '') {
+        $dataArray = array(
+            "number" => $num_facture,
+            "page" => $page
+        );
+    }
+    //sinon par date
+    else {
+
+        if (isset($date_facture) && $date_facture != '') {
+
+            $date = $date_facture;
+        }
+        //si pas de date alors on prend ceux d'hier
+        else {
+            $date = date('Y-m-d', strtotime('-1 day'));
+        }
+
+        $dataArray = array(
+            "state" => 'invoice.state.edit',
+            "invoiceDateFrom" => $date,
+            "invoiceDateTo" => $date,
+            // "updateDateFrom" => "2024-07-01",
+            // "updateDateTo" => "2023-07-20",
+            "count" => "100",
+            "page" => $page
 
 
-    //sur une date
-    $dataArray = array(
-        "state" => 'invoice.state.edit',
-        "invoiceDateFrom" => $date_to,
-        "invoiceDateTo" => $date_to,
-        // "updateDateFrom" => "2024-07-01",
-        // "updateDateTo" => "2023-07-20",
-        "count" => "100",
-        "page" => $page
+        );
 
+    }
 
-    );
 
     $data = http_build_query($dataArray);
 

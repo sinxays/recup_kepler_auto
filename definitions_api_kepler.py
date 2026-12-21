@@ -206,111 +206,62 @@ def get_details_vh_from_reference(reference):
         print("pas de véhicule trouvé pour cette reference")
 
 
-def get_factures_kepler_from_date(date_facture):
+def recup_factures_kepler(date_facture, specific_number_facture=''):
 
-    print(type(date_facture))
+    return_array = []
+    page = 1
 
-    token = get_token()
-    # print(f"le token ==> {token}")
+    while True:
 
-    headers = {
-        "X-Auth-Token": token,
-    }
+        token = get_token()
+        # print(f"le token ==> {token}")
 
-    params = {
+        headers = {
+            "X-Auth-Token": token,
+        }
 
-        "state": "invoice.state.edit",
-        "invoiceDateFrom": date_facture,
-        "invoiceDateTo": date_facture,
-        "count": 100,
-        "page": 1,
-    }
+        if specific_number_facture:
+            params = {
+                "number": specific_number_facture,
+                "page": page
+            }
 
-    response = requests.get(url_factures, headers=headers,
-                            params=params, timeout=30)
+        else:
+            params = {
+                "state": "invoice.state.edit",
+                "invoiceDateFrom": date_facture,
+                "invoiceDateTo": date_facture,
+                "count": 100,
+                "page": page,
+            }
 
-    # print(response.status_code)
-    # print(response.json())
+        response = requests.get(url_factures, headers=headers,
+                                params=params, timeout=30)
 
-    results = response.json()
+        # print(response.status_code)
+        # print(response.json())
 
-    factures = results.get('datas', None)
+        results = response.json()
 
-    if factures:
+        if results:
 
-        datas_facture = []
+            factures_results = results.get('datas', None)
+            # print(bdc_result)
+            # print("_______________________________________")
+            # print(type(bdc_result))
 
-        # print(results)
+            if factures_results:
+                return_array.extend(factures_results)
 
-        i = 0
+            if specific_number_facture:
+                break
+            else:
+                page += 1
 
-        for facture in factures:
+        else:
+            break
 
-            # on ne prend une ligne seulement si c'est un vehicule selling
-            items = facture.get('items', [])
-            print(items)
-            if (items[0].get('type') == 'vehicle_selling'):
-
-                facture_formatted = format_facture_for_excel(
-                    facture, date_facture)
-
-                datas_facture.append(facture_formatted)
-                print(f"facture {facture_formatted['numero_facture']} ajoutée")
-
-            print("____________________________________")
-
-            i += 1
-
-        # pprint(datas_facture)
-
-        new_workbook = Workbook()
-        sheet = new_workbook.active
-
-        entetes = [
-            "Date facture",
-            "Immatriculation",
-            "Kilométrage",
-            "N° facture",
-            "Prix HT",
-            "Nom acheteur",
-            "Adresse client",
-            "CP client",
-            "Ville client",
-            "Pays client",
-            "Email client",
-            "Téléphone fixe",
-            "Téléphone supplémentaire",
-            "Téléphone mobile",
-            "Nom vendeur",
-            "Parc",
-            "Destination",
-            "Source"
-        ]
-
-        sheet.append(entetes)
-
-        for facture in datas_facture:
-
-            sheet.append([facture['date_facture'],
-                          facture['immatriculation'],
-                          facture['kilometrage'],
-                          facture['numero_facture'],
-                          facture['prix_ht'],
-                          facture['nom_acheteur'],
-                          facture['adresse_client'],
-                          facture['cp_adresse_client'],
-                          facture['ville_client'],
-                          facture['pays_client'],
-                          facture['email_client'],
-                          facture['tel_fixe_client'],
-                          "",
-                          facture['tel_mobile_client'],
-                          facture['nom_vendeur'],
-                          facture['parc'],
-                          facture['destination'],
-                          facture['source']])
-
-        new_workbook.save(f'ventes_du_jour_{date_facture}.xlsx')
+    return return_array
 
 
 def get_CVO_by_nom_vendeur(vendeur):
@@ -371,7 +322,8 @@ def format_facture_for_excel(facture, date_facture):
     reference = item_vh['reference']
 
     # get details vhs via la reference
-    details_vhs = get_details_vh_from_reference(reference)
+    # details_vhs = get_details_vh_from_reference(reference)
+    details_vhs = get_immat_vin_vh_from_reference(reference)
 
     # immatriculation
     datas['immatriculation'] = str.replace(
@@ -465,7 +417,7 @@ def format_facture_for_excel(facture, date_facture):
     return datas
 
 
-def recup_vhs_for_starterre(parc, state=''):
+def recup_vhs_for_starterre(parc):
 
     nb_vhs = 0
     page = 1
@@ -476,17 +428,10 @@ def recup_vhs_for_starterre(parc, state=''):
 
         token = get_token()
         # print(f"le token ==> {token}")
-
-        # parc | | arrivage
-        match state:
-            case 'parc':
-                state_params = 'vehicle.state.parc'
-            case 'arrivage':
-                state_params = 'vehicle.state.on_arrival'
-
-        state_params = 'vehicle.state.on_arrival,vehicle.state.parc'
+                
         # state_params = 'vehicle.state.sold,vehicle.state.sold_ar'
-
+        state_params = 'vehicle.state.on_arrival,vehicle.state.parc'
+        
         headers = {
             "X-Auth-Token": token,
         }
@@ -496,7 +441,6 @@ def recup_vhs_for_starterre(parc, state=''):
             "state": state_params,
             "isNotAvailableForSelling": False,
             "fleet": parc,
-            # "followGroupFleet":parc,
             "count": 100,
             "page": page,
         }
@@ -538,16 +482,20 @@ def stockage_vh_in_base(vehicule):
 
     mycursor = conn_portail_massoutre.cursor()
 
+    print(f"véhicule de référence ==> {vehicule['reference']}")
+    
     # on check d'abord si la reference n'existe pas déja
     mycursor.execute(
         f"SELECT * FROM vehicules_kepler where reference_kepler = '{vehicule['reference']}'")
     myresult = mycursor.fetchone()
 
     if not myresult:
+        
+        print("insertion du véhicule en base...")
 
-        requete = f"""INSERT INTO vehicules_kepler (reference_kepler,immatriculation,vin) VALUES (%s,%s,%s)"""
+        requete = f"""INSERT INTO vehicules_kepler (reference_kepler,immatriculation,vin,km) VALUES (%s,%s,%s,%s)"""
         values = (vehicule['reference'],
-                  vehicule['licenseNumber'], vehicule['vin'])
+                  vehicule['licenseNumber'], vehicule['vin'],vehicule.get('distanceTraveled',None))
 
         mycursor.execute(requete, values)
         conn_portail_massoutre.commit()
@@ -555,6 +503,9 @@ def stockage_vh_in_base(vehicule):
             f"véhicule : {vehicule['reference']} | {vehicule['licenseNumber']} | {vehicule['vin']}  , bien intégré en base !")
     else:
         print(f"véhicule : {vehicule['reference']} existe déja en base !")
+        
+        
+    print("======================================")
 
 
 def truncate_table_vehicule_kepler():
@@ -621,8 +572,11 @@ def recup_bdc_kepler(date, num_bdc=''):
 
             if bdc_result:
                 return_array.extend(bdc_result)
-
-            page += 1
+                
+            if num_bdc:
+                break
+            else:
+                page += 1    
 
         else:
             break
@@ -631,6 +585,8 @@ def recup_bdc_kepler(date, num_bdc=''):
 
 
 def get_immat_vin_vh_from_reference(reference_kepler):
+    
+    return_array = {}
 
     mycursor = conn_portail_massoutre.cursor()
 
@@ -638,9 +594,14 @@ def get_immat_vin_vh_from_reference(reference_kepler):
     mycursor.execute(
         f"SELECT * FROM vehicules_kepler where reference_kepler = '{reference_kepler}'")
     result = mycursor.fetchone()
-    print(result)
+    return_array['reference'] = result[1]
+    return_array['immatriculation'] = result[2]
+    return_array['vin'] = result[3]
+    
+    print(return_array)
 
-    return result
+    # retour d'un dict
+    return return_array
 
 
 def save_in_bdc_ventes(bdc_number, uuid, date_upload, date_bdc):

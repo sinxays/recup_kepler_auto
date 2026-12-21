@@ -29,6 +29,7 @@ day_to_retrieve = 1
 
 date_today = date.today().strftime("%Y-%m-%d")
 date_veille = (date.today() - timedelta(days=day_to_retrieve)).strftime("%Y-%m-%d")
+date_veille_format_file = (date.today() - timedelta(days=day_to_retrieve)).strftime("%Y_%m_%d")
 date_veille_format_FR = (date.today() - timedelta(days=day_to_retrieve)).strftime("%d/%m/%Y")
 
 print(date_veille)
@@ -69,8 +70,8 @@ for bdc in result:
                 immat_vin = get_immat_vin_vh_from_reference(item['reference'])
                 # si le véhicule n'est pas dans la base il faudra aller le chercher via l'API
                 
-                immatriculation = immat_vin[2].replace("-", "").strip()
-                vin = immat_vin[3].strip()
+                immatriculation = immat_vin['immatriculation'].replace("-", "").strip()
+                vin = immat_vin['vin'].strip()
 
                 sheet.append([bdc_number,
                               immatriculation,
@@ -91,4 +92,5 @@ print(f"nombre de bdc total sur la date du {date_veille} ==> {nb_bdc_total}")
 
 # format_bdc_for_import_excel(result)
 
-new_workbook.save(f'bdc_du_jour_veille.xlsx')
+new_workbook.save(f'recup_bdc_kepler_{date_veille_format_file}.xlsx')
+

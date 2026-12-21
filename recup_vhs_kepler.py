@@ -31,7 +31,7 @@ for parc in parc_array:
 
     print("======================================================")
 
-with open(f"stock_vhs.json", "w", encoding="utf-8") as fichier:json.dump(all_vehicles_parc, fichier, indent=4, ensure_ascii=False)
+# with open(f"stock_vhs.json", "w", encoding="utf-8") as fichier:json.dump(all_vehicles_parc, fichier, indent=4, ensure_ascii=False)
 
 
 print(f"\n\n TOTAL DE VHS TOUT CONFONDU ==> {nb_vhs_total}")

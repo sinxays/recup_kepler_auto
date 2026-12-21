@@ -1,4 +1,4 @@
-from definitions_api_kepler import recup_bdc_kepler, get_immat_vin_vh_from_reference,save_in_bdc_ventes
+from definitions_api_kepler import recup_bdc_kepler, get_immat_vin_vh_from_reference,save_in_bdc_ventes,get_immat_vin_vh_kepler_from_reference
 from datetime import date, timedelta
 from openpyxl import Workbook
 
@@ -69,6 +69,8 @@ for bdc in result:
                 
                 immat_vin = get_immat_vin_vh_from_reference(item['reference'])
                 # si le véhicule n'est pas dans la base il faudra aller le chercher via l'API
+                if not immat_vin:
+                    immat_vin = get_immat_vin_vh_kepler_from_reference(item['reference'])
                 
                 immatriculation = immat_vin['immatriculation'].replace("-", "").strip()
                 vin = immat_vin['vin'].strip()

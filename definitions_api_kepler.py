@@ -268,8 +268,8 @@ def get_CVO_by_nom_vendeur(vendeur):
 
     nom_vendeur = get_nom_acheteur(vendeur)
 
-    requete = f"""SELECT cvo.nom_cvo FROM `cvo` 
-                LEFT JOIN collaborateurs_payplan as cp ON cp.id_site = cvo.ID 
+    requete = f"""SELECT cvo.nom_cvo FROM `cvo`
+                LEFT JOIN collaborateurs_payplan as cp ON cp.id_site = cvo.ID
                 WHERE cp.nom = '{nom_vendeur}'
             """
 
@@ -428,10 +428,10 @@ def recup_vhs_for_starterre(parc):
 
         token = get_token()
         # print(f"le token ==> {token}")
-                
+
         # state_params = 'vehicle.state.sold,vehicle.state.sold_ar'
         state_params = 'vehicle.state.on_arrival,vehicle.state.parc'
-        
+
         headers = {
             "X-Auth-Token": token,
         }
@@ -483,19 +483,19 @@ def stockage_vh_in_base(vehicule):
     mycursor = conn_portail_massoutre.cursor()
 
     print(f"véhicule de référence ==> {vehicule['reference']}")
-    
+
     # on check d'abord si la reference n'existe pas déja
     mycursor.execute(
         f"SELECT * FROM vehicules_kepler where reference_kepler = '{vehicule['reference']}'")
     myresult = mycursor.fetchone()
 
     if not myresult:
-        
+
         print("insertion du véhicule en base...")
 
         requete = f"""INSERT INTO vehicules_kepler (reference_kepler,immatriculation,vin,km) VALUES (%s,%s,%s,%s)"""
         values = (vehicule['reference'],
-                  vehicule['licenseNumber'], vehicule['vin'],vehicule.get('distanceTraveled',None))
+                  vehicule['licenseNumber'], vehicule['vin'], vehicule.get('distanceTraveled', None))
 
         mycursor.execute(requete, values)
         conn_portail_massoutre.commit()
@@ -503,8 +503,7 @@ def stockage_vh_in_base(vehicule):
             f"véhicule : {vehicule['reference']} | {vehicule['licenseNumber']} | {vehicule['vin']}  , bien intégré en base !")
     else:
         print(f"véhicule : {vehicule['reference']} existe déja en base !")
-        
-        
+
     print("======================================")
 
 
@@ -572,11 +571,11 @@ def recup_bdc_kepler(date, num_bdc=''):
 
             if bdc_result:
                 return_array.extend(bdc_result)
-                
+
             if num_bdc:
                 break
             else:
-                page += 1    
+                page += 1
 
         else:
             break
@@ -585,7 +584,7 @@ def recup_bdc_kepler(date, num_bdc=''):
 
 
 def get_immat_vin_vh_from_reference(reference_kepler):
-    
+
     return_array = {}
 
     mycursor = conn_portail_massoutre.cursor()
@@ -594,14 +593,18 @@ def get_immat_vin_vh_from_reference(reference_kepler):
     mycursor.execute(
         f"SELECT * FROM vehicules_kepler where reference_kepler = '{reference_kepler}'")
     result = mycursor.fetchone()
-    return_array['reference'] = result[1]
-    return_array['immatriculation'] = result[2]
-    return_array['vin'] = result[3]
-    
-    print(return_array)
+    if result :
+        return_array['reference'] = result[1]
+        return_array['immatriculation'] = result[2]
+        return_array['vin'] = result[3]
 
-    # retour d'un dict
-    return return_array
+        print(return_array)
+
+        # retour d'un dict
+        return return_array
+    
+    else:
+        return None
 
 
 def save_in_bdc_ventes(bdc_number, uuid, date_upload, date_bdc):
@@ -618,3 +621,40 @@ def save_in_bdc_ventes(bdc_number, uuid, date_upload, date_bdc):
         print(f"BDC : {bdc_number} | {uuid} inséré !")
     else:
         print(f"BDC : {bdc_number} existe déjà, insertion ignorée.")
+
+
+def get_immat_vin_vh_kepler_from_reference(reference):
+    
+    return_array = {}
+    
+    token = get_token()
+    print(f"le token ==> {token}")
+
+    headers = {
+        "X-Auth-Token": token,
+        }
+
+
+    params = {
+        "reference": reference,
+    }
+
+    response = requests.get(url_vehicules, headers=headers,
+                            params=params, timeout=30)
+
+    print(response.url)
+
+    # print(response.status_code)
+    # print(response.json())
+
+    results = response.json()
+  
+    # print(results)
+    # print(f"\n\n  Immatriculation : {results[0]['licenseNumber']} || VIN : {results[0]['vin']}")
+    
+    return_array['immatriculation'] = results[0]['licenseNumber']
+    return_array['vin'] = results[0]['vin']
+
+    
+    return return_array
+

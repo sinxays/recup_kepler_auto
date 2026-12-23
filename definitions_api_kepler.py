@@ -42,7 +42,7 @@ def get_token():
 
     response = requests.post(url_token,
                              data=payload,
-                             verify=False,  # équivalent SSL_VERIFY*
+                             #  verify=False,  # équivalent SSL_VERIFY*
                              timeout=10,)
 
     data = response.json()
@@ -253,7 +253,7 @@ def recup_factures_kepler(date_facture, specific_number_facture=''):
             if factures_results:
                 return_array.extend(factures_results)
 
-            if specific_number_facture:
+            if specific_number_facture == '':
                 break
             else:
                 page += 1
@@ -320,10 +320,17 @@ def format_facture_for_excel(facture, date_facture):
 
     item_vh = facture['items'][0]
     reference = item_vh['reference']
+    print(reference)
 
     # get details vhs via la reference
     # details_vhs = get_details_vh_from_reference(reference)
     details_vhs = get_immat_vin_vh_from_reference(reference)
+    # si le véhicule n'est pas dans la base il faudra aller le chercher via l'API
+    if not details_vhs:
+        details_vhs = get_immat_vin_vh_kepler_from_reference(reference)
+        
+        if not details_vhs:
+            details_vhs = get_immat_vin_vh_kepler_from_reference(reference,"sorti")
 
     # immatriculation
     datas['immatriculation'] = str.replace(
@@ -419,10 +426,11 @@ def format_facture_for_excel(facture, date_facture):
 
 def recup_vhs_for_starterre(parc):
 
-    nb_vhs = 0
     page = 1
     all_vehicles_parc = []
     return_array = []
+    nb_vhs_put_to_base = 0
+    pages_total = 0
 
     while True:
 
@@ -452,28 +460,39 @@ def recup_vhs_for_starterre(parc):
         # print(response.json())
 
         vehicules = response.json()
+        # print(vehicules)
+        # with open(f"vehicules_{parc}.txt", "w", encoding="utf-8") as fichier:json.dump(vehicules, fichier, indent=4, ensure_ascii=False)
+
+        # exit()
 
         if vehicules:
+
             all_vehicles_parc.extend(vehicules)
             pages_total = vehicules[0]['nbPageList']
 
+            nb_vhs = 0
+
             for vehicule in vehicules:
                 # print(f"{vehicule['licenseNumber']} || {vehicule['vin']}")
-                stockage_vh_in_base(vehicule)
+                nb_vhs_put_to_base = stockage_vh_in_base(vehicule)
+                if nb_vhs_put_to_base:
+                    nb_vhs_put_to_base += 1
                 nb_vhs += 1
 
-            if page == pages_total:
-                print(
-                    f"total de véhicules trouvés parc {parc} pour la page {page} ==> {vehicules[0]['totalResult']}")
-                # with open(f"vehicules_{parc}.json", "w", encoding="utf-8") as fichier:json.dump(all_vehicles_parc, fichier, indent=4, ensure_ascii=False)
-                break
-
+            print(
+                f"total de véhicules trouvés parc {parc} pour la page {page} ==> {nb_vhs}")
             page += 1
 
+            # sortir de la boucle si page doit dépasser page total
+            if page > pages_total:
+                break
+
         else:
+            print(f"pas de résultats sur cette page {page} du parc : {parc}")
             break
 
-    return_array = [nb_vhs, all_vehicles_parc]
+    return_array = [nb_vhs, all_vehicles_parc,
+                    vehicules[0]['totalResult'], nb_vhs_put_to_base]
 
     return return_array
 
@@ -482,13 +501,14 @@ def stockage_vh_in_base(vehicule):
 
     mycursor = conn_portail_massoutre.cursor()
 
-    print(f"véhicule de référence ==> {vehicule['reference']}")
+    # print(f"véhicule de référence ==> {vehicule['reference']}")
 
     # on check d'abord si la reference n'existe pas déja
     mycursor.execute(
         f"SELECT * FROM vehicules_kepler where reference_kepler = '{vehicule['reference']}'")
     myresult = mycursor.fetchone()
 
+    # si il n'existe pas de véhicule déja en base à cette référence
     if not myresult:
 
         print("insertion du véhicule en base...")
@@ -501,10 +521,12 @@ def stockage_vh_in_base(vehicule):
         conn_portail_massoutre.commit()
         print(
             f"véhicule : {vehicule['reference']} | {vehicule['licenseNumber']} | {vehicule['vin']}  , bien intégré en base !")
+        print("======================================")
+        return True
     else:
         print(f"véhicule : {vehicule['reference']} existe déja en base !")
-
-    print("======================================")
+        print("======================================")
+        return False
 
 
 def truncate_table_vehicule_kepler():
@@ -561,6 +583,8 @@ def recup_bdc_kepler(date, num_bdc=''):
         # print(response.json())
 
         results = response.json()
+        with open(f"recup_bdc_{page}.txt", "w", encoding="utf-8") as fichier:json.dump(results, fichier, indent=4, ensure_ascii=False)
+        
 
         if results:
 
@@ -575,7 +599,7 @@ def recup_bdc_kepler(date, num_bdc=''):
             if num_bdc:
                 break
             else:
-                page += 1
+                page += 1                
 
         else:
             break
@@ -593,27 +617,27 @@ def get_immat_vin_vh_from_reference(reference_kepler):
     mycursor.execute(
         f"SELECT * FROM vehicules_kepler where reference_kepler = '{reference_kepler}'")
     result = mycursor.fetchone()
-    if result :
-        return_array['reference'] = result[1]
-        return_array['immatriculation'] = result[2]
-        return_array['vin'] = result[3]
+    if result:
+        return_array['reference'] = result[2]
+        return_array['immatriculation'] = result[3]
+        return_array['vin'] = result[4]
 
         print(return_array)
 
         # retour d'un dict
         return return_array
-    
+
     else:
         return None
 
 
-def save_in_bdc_ventes(bdc_number, uuid, date_upload, date_bdc):
+def save_in_bdc_ventes(bdc_number, uuid, date_bdc):
 
     cursor = conn_portail_massoutre.cursor()
 
-    sql = "INSERT IGNORE INTO bdc_ventes (numero_bdc, uuid,date_bdc_upload,date_bdc) VALUES (%s,%s,%s,%s)"
+    sql = "INSERT IGNORE INTO bdc_ventes (numero_bdc, uuid,date_bdc) VALUES (%s,%s,%s)"
 
-    val = (bdc_number, uuid, date_upload, date_bdc)
+    val = (bdc_number, uuid, date_bdc)
     cursor.execute(sql, val)
     conn_portail_massoutre.commit()
 
@@ -623,21 +647,27 @@ def save_in_bdc_ventes(bdc_number, uuid, date_upload, date_bdc):
         print(f"BDC : {bdc_number} existe déjà, insertion ignorée.")
 
 
-def get_immat_vin_vh_kepler_from_reference(reference):
-    
+def get_immat_vin_vh_kepler_from_reference(reference, sorti=''):
+
     return_array = {}
-    
+
     token = get_token()
     print(f"le token ==> {token}")
 
     headers = {
         "X-Auth-Token": token,
-        }
-
+    }
 
     params = {
         "reference": reference,
     }
+
+    if sorti is not None:
+        params = {
+            "reference": reference,
+            "isNotAvailableForSelling": False,
+            "state": "vehicle.state.out"
+        }
 
     response = requests.get(url_vehicules, headers=headers,
                             params=params, timeout=30)
@@ -645,16 +675,15 @@ def get_immat_vin_vh_kepler_from_reference(reference):
     print(response.url)
 
     # print(response.status_code)
-    # print(response.json())
+    print(response)
 
     results = response.json()
-  
-    # print(results)
-    # print(f"\n\n  Immatriculation : {results[0]['licenseNumber']} || VIN : {results[0]['vin']}")
-    
+
+    print(results)
+    print(
+        f"\n\n  Immatriculation : {results[0]['licenseNumber']} || VIN : {results[0]['vin']}")
+
     return_array['immatriculation'] = results[0]['licenseNumber']
     return_array['vin'] = results[0]['vin']
 
-    
     return return_array
-

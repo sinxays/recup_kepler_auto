@@ -46,7 +46,7 @@ for bdc in result:
     bdc_number = bdc['number']
     
     # 1.on prend que les bdc validé, facturé ou facturé édité.
-    if bdc['state'] == 'Validé' or bdc['state'] == 'Facturé' or bdc['state'] == 'Facture éditée':
+    if bdc['state'] == 'Validé' or bdc['state'] == 'Facturé' or bdc['state'] == 'Facturé édité':
 
         # 2. Si c'est marchand ou particulier on prend le nom/prenom ou le corporateName
         nom_client_final = (bdc['customer'].get('firstname', '') + ' ' + bdc['customer'].get('lastname', '')).strip()
@@ -71,6 +71,10 @@ for bdc in result:
                 # si le véhicule n'est pas dans la base il faudra aller le chercher via l'API
                 if not immat_vin:
                     immat_vin = get_immat_vin_vh_kepler_from_reference(item['reference'])
+                    
+                    if not immat_vin:
+                        immat_vin = get_immat_vin_vh_kepler_from_reference(item['reference'],"sorti")
+                    
                 
                 immatriculation = immat_vin['immatriculation'].replace("-", "").strip()
                 vin = immat_vin['vin'].strip()
@@ -86,7 +90,7 @@ for bdc in result:
                               bdc['destination'],
                               vin])
                 
-        save_in_bdc_ventes(bdc_number,bdc['uuid'],date_today,date_veille)        
+        save_in_bdc_ventes(bdc_number,bdc['uuid'],date_veille)        
         nb_bdc_total += 1
 
 

@@ -471,10 +471,8 @@ def recup_vhs_for_starterre(parc):
             all_vehicles_parc.extend(vehicules)
             pages_total = vehicules[0]['nbPageList']
 
-            
-
             for vehicule in vehicules:
-                # print(f"{vehicule['licenseNumber']} || {vehicule['vin']}")
+                print(f"{vehicule['licenseNumber']} || {vehicule['vin']}")
                 nb_vhs_put_to_base = stockage_vh_in_base(vehicule)
                 if nb_vhs_put_to_base:
                     nb_vhs_put_to_base += 1
@@ -483,6 +481,9 @@ def recup_vhs_for_starterre(parc):
             print(
                 f"total de véhicules trouvés parc {parc} pour la page {page} ==> {nb_vhs}")
             page += 1
+            
+            return_array = [nb_vhs, all_vehicles_parc,
+                                vehicules[0]['totalResult'], nb_vhs_put_to_base]
 
             # sortir de la boucle si page doit dépasser page total
             if page > pages_total:
@@ -491,9 +492,6 @@ def recup_vhs_for_starterre(parc):
         else:
             print(f"pas de résultats sur cette page {page} du parc : {parc}")
             break
-
-    return_array = [nb_vhs, all_vehicles_parc,
-                    vehicules[0]['totalResult'], nb_vhs_put_to_base]
 
     return return_array
 

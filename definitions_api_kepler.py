@@ -659,13 +659,14 @@ def get_immat_vin_vh_kepler_from_reference(reference, sorti=''):
 
     params = {
         "reference": reference,
+        "state" : "vehicle.state.sold,vehicle.state.sold_ar,vehicle.state.pending,vehicle.state.out,vehicle.state.out_ar,vehicle.state.canceled,vehicle.state.on_arrival,vehicle.state.parc"
     }
 
-    if sorti is not None:
+    if sorti != '':
         params = {
             "reference": reference,
-            "isNotAvailableForSelling": False,
-            "state": "vehicle.state.out"
+            "isNotAvailableForSelling": True,
+            "state": "vehicle.state.sold,vehicle.state.sold_ar,vehicle.state.pending,vehicle.state.out,vehicle.state.out_ar,vehicle.state.canceled,vehicle.state.on_arrival,vehicle.state.parc"
         }
 
     response = requests.get(url_vehicules, headers=headers,
@@ -680,9 +681,8 @@ def get_immat_vin_vh_kepler_from_reference(reference, sorti=''):
 
     if results:
 
-        print(results)
-        print(
-            f"\n\n  Immatriculation : {results[0]['licenseNumber']} || VIN : {results[0]['vin']}")
+        # print(results)
+        # print(f"\n\n  Immatriculation : {results[0]['licenseNumber']} || VIN : {results[0]['vin']}")
 
         return_array['immatriculation'] = results[0]['licenseNumber']
         return_array['vin'] = results[0]['vin']

@@ -431,7 +431,8 @@ def recup_vhs_for_starterre(parc):
     return_array = []
     nb_vhs_put_to_base = 0
     pages_total = 0
-
+    nb_vhs = 0
+    
     while True:
 
         token = get_token()
@@ -470,7 +471,7 @@ def recup_vhs_for_starterre(parc):
             all_vehicles_parc.extend(vehicules)
             pages_total = vehicules[0]['nbPageList']
 
-            nb_vhs = 0
+            
 
             for vehicule in vehicules:
                 # print(f"{vehicule['licenseNumber']} || {vehicule['vin']}")

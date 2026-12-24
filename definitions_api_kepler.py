@@ -678,11 +678,16 @@ def get_immat_vin_vh_kepler_from_reference(reference, sorti=''):
 
     results = response.json()
 
-    print(results)
-    print(
-        f"\n\n  Immatriculation : {results[0]['licenseNumber']} || VIN : {results[0]['vin']}")
+    if results:
 
-    return_array['immatriculation'] = results[0]['licenseNumber']
-    return_array['vin'] = results[0]['vin']
+        print(results)
+        print(
+            f"\n\n  Immatriculation : {results[0]['licenseNumber']} || VIN : {results[0]['vin']}")
 
-    return return_array
+        return_array['immatriculation'] = results[0]['licenseNumber']
+        return_array['vin'] = results[0]['vin']
+
+        return return_array
+    
+    else:
+        return None

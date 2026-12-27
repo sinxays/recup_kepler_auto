@@ -32,7 +32,7 @@ entetes = [
 
 sheet.append(entetes)
 
-day_to_retrieve = 1
+day_to_retrieve = 2
 
 date_today = date.today().strftime("%Y-%m-%d")
 date_veille = (date.today() - timedelta(days=day_to_retrieve)).strftime("%Y-%m-%d")
@@ -50,37 +50,42 @@ factures = recup_factures_kepler(date_veille, num_facture_specific)
 
 for facture in factures:
 
-    # on ne prend une ligne seulement si c'est un vehicule selling
-    items = facture.get('items', [])
-    print(items)
-    if (items[0].get('type') == 'vehicle_selling'):
-        
-        date_veille = datetime.strptime(date_veille, "%Y-%m-%d")
-        facture_formatted = format_facture_for_excel(
-            facture, date_veille)
+    print(f"numéro de facture {facture.get('number')}")
+    type_facture = facture.get('number')[0:2]
 
-        sheet.append([facture['date_facture'],
-                      facture['immatriculation'],
-                      facture['kilometrage'],
-                      facture['numero_facture'],
-                      facture['prix_ht'],
-                      facture['nom_acheteur'],
-                      facture['adresse_client'],
-                      facture['cp_adresse_client'],
-                      facture['ville_client'],
-                      facture['pays_client'],
-                      facture['email_client'],
-                      facture['tel_fixe_client'],
-                      "",
-                      facture['tel_mobile_client'],
-                      facture['nom_vendeur'],
-                      facture['parc'],
-                      facture['destination'],
-                      facture['source']])
+    #on ne prend que les factures de type VO (vente véhicule)
+    if type_facture == 'VO':
 
-        print(f"facture {facture_formatted['numero_facture']} ajoutée")
-        # save_in_factures_ventes(bdc_number, bdc['uuid'], date_today, date_veille)
-        nb_factures_total += 1
+        # on ne prend une ligne seulement si c'est un vehicule selling
+        items = facture.get('items', [])
+        print(items)
+        if (items[0].get('type') == 'vehicle_selling'):
+            
+            facture_formatted = format_facture_for_excel(
+                facture, date_veille_format_FR)
+
+            sheet.append([facture_formatted['date_facture'],
+                        facture_formatted['immatriculation'],
+                        facture_formatted['kilometrage'],
+                        facture_formatted['numero_facture'],
+                        facture_formatted['prix_ht'],
+                        facture_formatted['nom_acheteur'],
+                        facture_formatted['adresse_client'],
+                        facture_formatted['cp_adresse_client'],
+                        facture_formatted['ville_client'],
+                        facture_formatted['pays_client'],
+                        facture_formatted['email_client'],
+                        facture_formatted['tel_fixe_client'],
+                        "",
+                        facture_formatted['tel_mobile_client'],
+                        facture_formatted['nom_vendeur'],
+                        facture_formatted['parc'],
+                        facture_formatted['destination'],
+                        facture_formatted['source']])
+
+            print(f"facture {facture_formatted['numero_facture']} ajoutée")
+            # save_in_factures_ventes(bdc_number, bdc['uuid'], date_today, date_veille)
+            nb_factures_total += 1
 
 print(f"nombre de factures totales sur la date du {date_veille_format_FR} ==> {nb_factures_total}")
 

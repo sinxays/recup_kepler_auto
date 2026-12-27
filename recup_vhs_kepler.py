@@ -10,7 +10,7 @@ environnement = 'prod'
 parc_array = ["CVO BOURGES", "CVO CLERMONT FERRAND", "CVO ORLEANS sud", "CVO TROYES",
               "CVO ARRIVAGE", "CVO MASSY", "CVO DREUX", "CVO CHARTRES", "EN ATTENTE"]
 
-# parc_array = ["CVO ARRIVAGE","CVO MASSY", "CVO DREUX", "CVO CHARTRES", "EN ATTENTE"]
+# parc_array = ["CVO MASSY", "CVO DREUX", "CVO CHARTRES", "EN ATTENTE"]
 
 nb_vhs_total = 0
 all_vehicles_parc = []
@@ -29,7 +29,7 @@ for parc in parc_array:
         nb_vhs_result = result[0]
         result_json = result[1]
         nb_total_vhs_parc = result[2]
-        nb_total_vhs_put_to_base = result[3]
+        nb_total_vhs_put_to_base += result[3]
 
         all_vehicles_parc.extend(result_json)
         nb_vhs_total += nb_vhs_result

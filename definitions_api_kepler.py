@@ -313,10 +313,7 @@ def format_facture_for_excel(facture, date_facture):
 
     datas = {}
 
-    # date de la facture en format francais
-    date_format_FR = date_facture.strftime(
-        "%d/%m/%Y")
-    datas['date_facture'] = date_format_FR
+    datas['date_facture'] = date_facture
 
     item_vh = facture['items'][0]
     reference = item_vh['reference']
@@ -337,7 +334,7 @@ def format_facture_for_excel(facture, date_facture):
         details_vhs['immatriculation'], "-", "")
 
     # kilometrage
-    datas['kilometrage'] = details_vhs['km_vh']
+    datas['kilometrage'] = details_vhs['km']
 
     # numero facture
     datas['numero_facture'] = facture.get('number', None)
@@ -431,7 +428,6 @@ def recup_vhs_for_starterre(parc):
     return_array = []
     nb_vhs_put_to_base = 0
     pages_total = 0
-    nb_vhs = 0
     
     while True:
 
@@ -470,6 +466,8 @@ def recup_vhs_for_starterre(parc):
 
             all_vehicles_parc.extend(vehicules)
             pages_total = vehicules[0]['nbPageList']
+            print(f"variable pages_total ==> {pages_total}")
+            nb_vhs = 0
 
             for vehicule in vehicules:
                 print(f"{vehicule['licenseNumber']} || {vehicule['vin']}")
@@ -620,6 +618,7 @@ def get_immat_vin_vh_from_reference(reference_kepler):
         return_array['reference'] = result[2]
         return_array['immatriculation'] = result[3]
         return_array['vin'] = result[4]
+        return_array['km'] = result[5]
 
         print(return_array)
 
@@ -686,6 +685,7 @@ def get_immat_vin_vh_kepler_from_reference(reference, sorti=''):
 
         return_array['immatriculation'] = results[0]['licenseNumber']
         return_array['vin'] = results[0]['vin']
+        return_array['km'] = results[0]['distanceTraveled']
 
         return return_array
     

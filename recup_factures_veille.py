@@ -32,7 +32,7 @@ entetes = [
 
 sheet.append(entetes)
 
-day_to_retrieve = 2
+day_to_retrieve = 1
 
 date_today = date.today().strftime("%Y-%m-%d")
 date_veille = (date.today() - timedelta(days=day_to_retrieve)).strftime("%Y-%m-%d")

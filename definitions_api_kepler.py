@@ -467,6 +467,7 @@ def recup_vhs_for_starterre(parc):
             all_vehicles_parc.extend(vehicules)
             pages_total = vehicules[0]['nbPageList']
             print(f"variable pages_total ==> {pages_total}")
+            print(f"page ==> {page}")
             nb_vhs = 0
 
             for vehicule in vehicules:
@@ -485,6 +486,7 @@ def recup_vhs_for_starterre(parc):
 
             # sortir de la boucle si page doit dépasser page total
             if page > pages_total:
+                print(f"variable page ==> {page} || variable page_total ==> {pages_total}")
                 break
 
         else:
@@ -510,9 +512,8 @@ def stockage_vh_in_base(vehicule):
 
         print("insertion du véhicule en base...")
 
-        requete = f"""INSERT INTO vehicules_kepler (reference_kepler,immatriculation,vin,km) VALUES (%s,%s,%s,%s)"""
-        values = (vehicule['reference'],
-                  vehicule['licenseNumber'], vehicule['vin'], vehicule.get('distanceTraveled', None))
+        requete = """INSERT INTO vehicules_kepler (reference_kepler,immatriculation,vin,km) VALUES (%s,%s,%s,%s)"""
+        values = (vehicule['reference'],vehicule['licenseNumber'], vehicule['vin'], vehicule.get('distanceTraveled'))
 
         mycursor.execute(requete, values)
         conn_portail_massoutre.commit()

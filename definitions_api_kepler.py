@@ -455,7 +455,7 @@ def recup_vhs_for_starterre(parc,token):
 
         vehicules = response.json()
         # print(vehicules)
-        with open(f"vehicules_{parc}_{page}.txt", "w", encoding="utf-8") as fichier:json.dump(vehicules, fichier, indent=4, ensure_ascii=False)
+        # with open(f"vehicules_{parc}_{page}.txt", "w", encoding="utf-8") as fichier:json.dump(vehicules, fichier, indent=4, ensure_ascii=False)
 
         # exit()
 

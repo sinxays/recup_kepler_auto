@@ -483,10 +483,10 @@ def recup_vhs_for_starterre(parc):
             
             return_array = [nb_vhs, all_vehicles_parc,
                                 vehicules[0]['totalResult'], nb_vhs_put_to_base]
+            print(f"variable page ==> {page} || variable page_total ==> {pages_total}")
 
             # sortir de la boucle si page doit dépasser page total
             if page > pages_total:
-                print(f"variable page ==> {page} || variable page_total ==> {pages_total}")
                 break
 
         else:

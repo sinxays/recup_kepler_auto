@@ -421,7 +421,7 @@ def format_facture_for_excel(facture, date_facture):
     return datas
 
 
-def recup_vhs_for_starterre(parc):
+def recup_vhs_for_starterre(parc,token):
 
     page = 1
     all_vehicles_parc = []
@@ -430,9 +430,6 @@ def recup_vhs_for_starterre(parc):
     pages_total = 0
     
     while True:
-
-        token = get_token()
-        # print(f"le token ==> {token}")
 
         # state_params = 'vehicle.state.sold,vehicle.state.sold_ar'
         state_params = 'vehicle.state.on_arrival,vehicle.state.parc'

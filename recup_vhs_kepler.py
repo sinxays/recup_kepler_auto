@@ -1,7 +1,10 @@
-from definitions_api_kepler import get_token, recup_vhs_for_starterre, truncate_table_vehicule_kepler
-
 import json
 
+from definitions_api_kepler import (
+    get_token,
+    recup_vhs_for_starterre,
+    truncate_table_vehicule_kepler,
+)
 
 environnement = 'prod'
 
@@ -20,9 +23,11 @@ nb_total_vhs_put_to_base = 0
 
 # truncate_table_vehicule_kepler()
 
+token = get_token()
+
 for parc in parc_array:
 
-    result = recup_vhs_for_starterre(parc)
+    result = recup_vhs_for_starterre(parc,token)
 
     if result:
 

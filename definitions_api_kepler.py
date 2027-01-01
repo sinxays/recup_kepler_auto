@@ -537,15 +537,12 @@ def truncate_table_vehicule_kepler():
         conn_portail_massoutre.close()
 
 
-def recup_bdc_kepler(date, num_bdc=''):
+def recup_bdc_kepler(date, token, num_bdc=''):
 
     return_array = []
     page = 1
 
     while True:
-
-        token = get_token()
-        print(f"le token ==> {token}")
 
         headers = {
             "X-Auth-Token": token,

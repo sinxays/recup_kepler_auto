@@ -1,4 +1,4 @@
-from definitions_api_kepler import recup_bdc_kepler, get_immat_vin_vh_from_reference,save_in_bdc_ventes,get_immat_vin_vh_kepler_from_reference
+from definitions_api_kepler import recup_bdc_kepler, get_immat_vin_vh_from_reference,save_in_bdc_ventes,get_immat_vin_vh_kepler_from_reference,get_token
 from datetime import date, timedelta
 from openpyxl import Workbook
 
@@ -36,7 +36,8 @@ print(date_veille)
 
 num_bdc_specific = ''
 
-result = recup_bdc_kepler(date_veille,num_bdc_specific)
+token = get_token() 
+result = recup_bdc_kepler(date_veille,token,num_bdc_specific)
 # print(result[0])
 # result_final = result[0]
 # print(type(result_final))
